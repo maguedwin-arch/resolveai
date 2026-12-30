@@ -38,6 +38,17 @@ test("wallet double: only generate after consent and keep draft on failure", asy
   await waitFor(() =>
     expect(screen.getByLabelText("Draft").value).toBe("Mock draft"),
   );
+  fire.click(screen.getByText("Engineering"));
+  fire.click(screen.getByText("Draft with AI"));
+  fire.click(screen.getByText("Send to AI"));
+  await waitFor(() =>
+    expect(send.mock.calls.at(-1)[0].messages[0].content).toContain(
+      "internal engineering escalation",
+    ),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Draft").value).toBe("Mock draft"),
+  );
   send.mockRejectedValueOnce(Error("offline"));
   fire.click(screen.getByText("Draft with AI"));
   fire.click(screen.getByText("Send to AI"));
