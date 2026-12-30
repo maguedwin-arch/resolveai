@@ -135,6 +135,7 @@ function App() {
     [note, say] = state(""),
     [wallet, status] = state("Offline"),
     [busy, wait] = state(false),
+    [review, preview] = state(""),
     [menu, toggle] = state(false),
     [publicKey, configure] = state(site || localStorage.publicSite || "");
   useEffect(() => {
@@ -203,16 +204,12 @@ function App() {
       ),
     );
   }
+  const reviewKey = JSON.stringify([t.id, kind, t.code, text]);
+  useEffect(() => preview(""), [panel, id, kind, t.code]);
   async function generate() {
     if (client?.state.status !== "connected")
       return toast("Connect AI Wallet first.");
-    if (
-      !confirm(
-        "Send this fictional ticket message and diagnostic guide to your connected AI provider? This replaces the current draft.\n\n" +
-          clean(t.msg),
-      )
-    )
-      return;
+    preview("");
     wait(true);
     try {
       const res = await runConversation({
@@ -950,12 +947,39 @@ function App() {
                   value={text}
                   onChange={(e) => edit(e.target.value)}
                 />
+                {review === reviewKey && wallet === "connected" && (
+                  <section
+                    className="step"
+                    style={{ display: "block", overflowWrap: "anywhere" }}
+                    role="region"
+                    aria-label="AI request preview"
+                  >
+                    <h3 style={{ margin: 0 }}>
+                      Review your {kind.toLowerCase()} request
+                    </h3>
+                    <p>{clean(t.msg)}</p>
+                    <small>Guide · {guide[t.code].join(" ")}</small>
+                    <p>
+                      Send this sample and guidance to your connected AI
+                      provider to replace the current draft. Provider limits or
+                      fees may apply.
+                    </p>
+                    <div className="flex">
+                      <button onClick={() => preview("")}>Cancel</button>
+                      <button className="primary" onClick={generate}>
+                        Send to AI
+                      </button>
+                    </div>
+                  </section>
+                )}
                 <div className="flex wrap">
                   <button
                     className="link"
                     disabled={busy}
                     onClick={() =>
-                      wallet === "connected" ? generate() : open("wallet")
+                      wallet === "connected"
+                        ? preview(reviewKey)
+                        : open("wallet")
                     }
                   >
                     <Sparkles />
